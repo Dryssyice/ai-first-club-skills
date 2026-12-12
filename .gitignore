@@ -4,6 +4,11 @@ __pycache__/
 .env
 .env.*
 *.csv
+.secrets/
+*.key
+*.pem
+.venv/
+.pytest_cache/
 avatar-demo/
 carousel-demo/
 carousel-png/
