@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карусель</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0 auto; max-width: 1330px; padding: 3vw; background: #e7e5df; color: #172449; font: 18px Arial, sans-serif }
+  main { display: grid; gap: 30px 18px; grid-template-columns: repeat(auto-fit, minmax(min(320px,100%),1fr)) }
+  figure { margin: 0; max-width: 600px }
+  canvas { display: block; width: 100%; height: auto }
+  a { display: inline-block; margin-top: 12px; color: inherit; text-underline-offset: .22em; padding: .3em 0 }
+  [role=alert] { padding: 24px; background: #fff3ef; color: #972b0b }
+</style>
+<h1>Карусель</h1>
+<p>1080 × 1350 пикселей</p>
+<main></main>
+<noscript>Для просмотра и сохранения карточек включите JavaScript в браузере.</noscript>
+<script>
+const { series, slides } = __DECK__;
+if (series) document.title = document.querySelector("h1").textContent = series;
+const number = n => String(n).padStart(2, "0");
+const colors = [
+  ["#152c51", "#fff4df", "#ff7355", "#ffce53"],
+  ["#fff4df", "#152c51", "#2d58cf", "#ff7355"],
+  ["#ff805f", "#172643", "#fff4df", "#163d97"],
+  ["#ffce53", "#152c51", "#fa5738", "#fff4df"]
+];
+
+function fit(ctx, text, weight, max, min, width, height, leading) {
+  const words = text.trim().split(/[ \t\r\n]+/);
+  for (let size = max; size >= min; size -= 2) {
+    ctx.font = weight + " " + size + "px Arial, sans-serif";
+    const lines = [];
+    let line = "";
+    for (const word of words) {
+      const next = line ? line + " " + word : word;
+      if (line && ctx.measureText(next).width > width) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = next;
+      }
+    }
+    lines.push(line);
+    if (lines.length * size * leading <= height && lines.every(s => ctx.measureText(s).width <= width)) {
+      return (x, y) => lines.forEach((s, j) => ctx.fillText(s, x, y + j * size * leading));
+    }
+  }
+  throw Error("Текст не помещается. Сократите его или разделите карточку.");
+}
+
+function draw(canvas, slide, i) {
+  const ctx = canvas.getContext("2d");
+  const [paper, ink, accent, dot] = colors[i % colors.length];
+  ctx.fillStyle = paper;
+  ctx.fillRect(0, 0, 1080, 1350);
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 9;
+  for (let n = 0; n < 20; n++) {
+    const t = n / 19;
+    ctx.beginPath();
+    ctx.ellipse(114 + 852*t, 356 + 45*Math.sin(2*Math.PI*t + i),
+                126, 179, Math.PI*t + i*0.68, 0, 2*Math.PI);
+    ctx.stroke();
+  }
+  ctx.fillStyle = dot;
+  ctx.beginPath();
+  ctx.arc(205 + i%4*209, 356 + 78*Math.cos(i*2), 87, 0, 2*Math.PI);
+  ctx.fill();
+  ctx.fillStyle = ink;
+  ctx.textBaseline = "top";
+  fit(ctx, series, 700, 32, 24, 705, 45, 1)(74, 56);
+  ctx.textAlign = "right";
+  ctx.fillText(number(i+1) + " / " + number(slides.length), 1006, 56);
+  ctx.textAlign = "left";
+  fit(ctx, slide.title, 700, 116, 68, 932, 302, 1.03)(74, 634);
+  ctx.fillRect(74, 935, 932, 3);
+  fit(ctx, slide.body, 400, 50, 38, 932, 316, 1.18)(74, 976);
+}
+
+slides.forEach((slide, i) => {
+  const card = document.createElement("figure");
+  document.querySelector("main").append(card);
+  const canvas = document.createElement("canvas");
+  canvas.width = 1080;
+  canvas.height = 1350;
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", slide.title + ". " + slide.body);
+  try {
+    draw(canvas, slide, i);
+    const link = document.createElement("a");
+    link.download = number(i + 1) + ".png";
+    link.textContent = "Скачать " + link.download;
+    link.href = canvas.toDataURL("image/png");
+    card.append(canvas, link);
+  } catch (error) {
+    card.setAttribute("role", "alert");
+    card.textContent = "Карточка " + (i + 1) + ". " + error.message;
+  }
+});
+</script>
+</html>
